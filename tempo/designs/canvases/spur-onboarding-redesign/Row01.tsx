@@ -1,5 +1,5 @@
 import { RowBoard } from "./board";
-import { AgentScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Row01() {
   return (
@@ -20,7 +20,7 @@ export default function Row01() {
         [3, "Two different trial clocks", "One message: trial starts today"],
       ]}
     >
-      <AgentScreen />
+      <Flow start="agent" />
     </RowBoard>
   );
 }

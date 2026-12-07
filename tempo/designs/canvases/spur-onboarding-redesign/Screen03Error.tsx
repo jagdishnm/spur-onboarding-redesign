@@ -1,5 +1,5 @@
-import { MetaScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Screen03Error() {
-  return <MetaScreen error />;
+  return <Flow size="desktop" start="access" />;
 }

@@ -1,5 +1,5 @@
-import { ResumeScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Screen04() {
-  return <ResumeScreen />;
+  return <Flow size="desktop" start="resume" help />;
 }

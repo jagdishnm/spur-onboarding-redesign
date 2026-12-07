@@ -1,5 +1,5 @@
-import { AgentScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Screen01() {
-  return <AgentScreen />;
+  return <Flow size="desktop" start="agent" />;
 }

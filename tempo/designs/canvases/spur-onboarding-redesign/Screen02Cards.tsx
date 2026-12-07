@@ -1,5 +1,5 @@
-import { NumberScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Screen02Cards() {
-  return <NumberScreen cards />;
+  return <Flow size="desktop" start="number" cards />;
 }

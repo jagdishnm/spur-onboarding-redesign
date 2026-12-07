@@ -1,5 +1,5 @@
-import { MetaScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Screen03() {
-  return <MetaScreen />;
+  return <Flow size="desktop" start="meta" />;
 }

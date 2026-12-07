@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, X } from "lucide-react";
-import { Annotate, asset, FONT, Pin } from "./spur";
+import { Annotate } from "./annotate";
+import { asset, FONT, Pin } from "./spur";
 
 const RED = "#d81f2c";
 const GREEN = "#08835a";

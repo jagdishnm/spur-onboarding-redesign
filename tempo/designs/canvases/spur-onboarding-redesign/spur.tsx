@@ -1,13 +1,7 @@
 import "@fontsource-variable/geist";
-import { createContext, useContext, useState, type ReactNode } from "react";
-import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronsUpDown,
-  CircleHelp,
-  Headset,
-} from "lucide-react";
+import { useContext, useId, useState, type ReactNode } from "react";
+import { Check, ChevronLeft, ChevronsUpDown, MessageCircle } from "lucide-react";
+import { Annotate } from "./annotate";
 
 /* Values below are measured from the live Spur screenshots (2000 x 1082 viewport). */
 
@@ -31,8 +25,6 @@ export const asset = {
 
 /* ---------- Annotations: outline only, so the UI colors underneath stay true ---------- */
 
-export const Annotate = createContext(false);
-
 export function Pin({ n, tone }: { n: number; tone: "bad" | "good" }) {
   return (
     <span
@@ -44,36 +36,24 @@ export function Pin({ n, tone }: { n: number; tone: "bad" | "good" }) {
   );
 }
 
-export function Mark({
-  n,
-  children,
-  className = "",
-  pad = 5,
-}: {
-  n: number;
-  children: ReactNode;
-  className?: string;
-  pad?: number;
-}) {
+export function Mark({ n, children, className = "", pad = 5, inline }: { n: number; children: ReactNode; className?: string; pad?: number; inline?: boolean }) {
+  const Tag = inline ? "span" : "div";
   const on = useContext(Annotate);
   return (
-    <div className={`relative ${className}`}>
+    <Tag className={`relative block ${className}`}>
       {children}
       {on && (
-        <div
-          className="pointer-events-none absolute z-20 rounded-[12px] border-[3px] border-[#0c9a68]"
-          style={{ inset: -pad }}
-        >
+        <span className="pointer-events-none absolute z-20 block rounded-[12px] border-[3px] border-[#0c9a68]" style={{ inset: -pad }}>
           <Pin n={n} tone="good" />
-        </div>
+        </span>
       )}
-    </div>
+    </Tag>
   );
 }
 
 /* ---------- Logos ---------- */
 
-export function SpurLogo({ size = 24, color = "#143de1" }: { size?: number; color?: string }) {
+export function SpurLogo({ size = 24, color = "var(--spur-blue)" }: { size?: number; color?: string }) {
   return (
     <svg height={size} viewBox="92 36 236 292" fill="none" stroke={color} strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M141 120H282Q314 120 306 152L290 214Q273 279 207 279H168L140 303Q126 314 118 303Q114 298 114 290V147Q114 120 141 120Z" />
@@ -102,60 +82,197 @@ export function FacebookGlyph() {
 
 /* ---------- App shell ---------- */
 
+/* Scoped to .spur-ui so neighbouring storyboards are untouched.
+   Layout follows the frame's own width, so one flow serves every board size. */
+const CSS = `
+.spur-ui{--spur-blue:#143de1;--spur-blue-soft:#e4e9fd;--spur-blue-wash:#f3f4fd;--spur-blue-line:#e0e4f7;--spur-facebook:#1669ef;--spur-ink-soft:#3f4046;--spur-muted:#5c5d64;--spur-border:#dedfe5;--spur-divider:#e6e7ec;--spur-notice:#edeef1;--spur-hover:#f3f4f7;--spur-fill:#f5f4f7;--spur-success:#00762d;--spur-warning:#a85f00;--spur-danger:#c8133f;}
+.spur-ui{overflow-wrap:break-word;container:spur/inline-size;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.spur-ui button{cursor:pointer;transition:background-color .16s cubic-bezier(.16,1,.3,1),border-color .16s cubic-bezier(.16,1,.3,1),color .16s cubic-bezier(.16,1,.3,1),filter .16s cubic-bezier(.16,1,.3,1)}
+.spur-ui button:disabled{cursor:default}
+.spur-ui ::selection{background:#cdd7fb}
+.spur-ui h1,.spur-ui h2{text-wrap:balance}
+.spur-ui p{text-wrap:pretty}
+.spur-ui h1:focus{outline:none}
+.spur-ui .s-next{animation:spur-next .28s cubic-bezier(.16,1,.3,1)}
+.spur-ui .s-prev{animation:spur-prev .28s cubic-bezier(.16,1,.3,1)}
+@keyframes spur-next{from{opacity:0;transform:translateX(14px)}}
+@keyframes spur-prev{from{opacity:0;transform:translateX(-14px)}}
+.spur-ui button:focus-visible{outline:2px solid var(--spur-blue);outline-offset:2px}
+.spur-ui .spur-in{animation:spur-in .2s cubic-bezier(.2,.7,.2,1) both}
+.spur-ui .spur-dot{animation:spur-dot 1s ease-in-out infinite}
+@keyframes spur-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes spur-dot{0%,100%{opacity:.3}50%{opacity:1}}
+.spur-ui .s-body{display:flex;flex-direction:column;height:100%;font-size:13px;line-height:18px}
+.spur-ui .s-main{position:relative;flex:1;min-height:0;margin:0 7px 8px 11px;border:1px solid #e2e3e9;border-radius:8px;background:#fff;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr)}
+.spur-ui .s-step{display:grid;grid-template-columns:minmax(0,1fr)}
+.spur-ui .s-title{font-size:18px;line-height:25px;font-weight:600;letter-spacing:-.01em}
+.spur-ui .s-h{margin-top:21px}
+.spur-ui .s-agent{padding:35px 24px 32px}
+.spur-ui .s-two{display:flex;justify-content:center;gap:27px;margin-top:30px}
+.spur-ui .s-left{width:474px}
+.spur-ui .s-right{width:361px;display:flex;flex-direction:column}
+.spur-ui .s-connect{display:flex;justify-content:center;gap:54px;padding:35px 24px 32px}
+.spur-ui .s-col{width:684px;max-width:100%;min-width:0;display:flex;flex-direction:column}
+.spur-ui .s-side{width:274px;flex-shrink:0}
+.spur-ui .s-cta{margin-top:24px}
+.spur-ui .s-help{position:absolute;z-index:30;top:88px;width:340px;height:545px;left:calc(50% + 234px)}
+.spur-ui .s-help.is-agent{left:auto;right:20px;top:60px}
+.spur-ui .s-help.is-beside{z-index:50}
+.spur-ui .s-label label,.spur-ui .s-quick button{white-space:nowrap}
+.spur-ui .s-steps{display:grid;grid-template-columns:repeat(4,1fr)}
+.spur-ui .s-steps>li+li{border-left:1px solid var(--spur-divider)}
+.spur-ui .s-only{display:none}
+.spur-ui .s-scrim{align-items:center;justify-content:center}
+.spur-ui .s-window{width:460px;border-radius:10px}
+@container spur (max-width:1120px){
+  .spur-ui .s-side{display:none}
+  .spur-ui .s-help,.spur-ui .s-help.is-agent{left:auto;right:20px;top:60px}
+}
+@container spur (max-width:900px){
+  .spur-ui .s-who{display:none}
+  .spur-ui .s-two{flex-direction:column;align-items:center}
+  .spur-ui .s-left,.spur-ui .s-right{width:min(474px,100%)}
+}
+@container spur (max-width:640px){
+  .spur-ui .s-body{font-size:15px;line-height:21px}
+  .spur-ui .s-word,.spur-ui .s-account,.spur-ui .s-chat-word{display:none}
+  .spur-ui .s-top{grid-template-columns:44px 1fr 44px;padding:0 12px;height:56px}
+  .spur-ui .s-chat{width:44px;height:44px;justify-content:center;padding:0}
+  .spur-ui .s-main{margin:0;border-width:1px 0 0;border-radius:0}
+  .spur-ui .s-back{position:absolute;left:4px;top:4px;height:44px;padding:0 12px}
+  .spur-ui .s-title{font-size:20px;line-height:27px}
+  .spur-ui .s-agent,.spur-ui .s-connect{padding:52px 16px 0}
+  .spur-ui .s-two{gap:16px}
+  .spur-ui .s-left{display:contents}
+  .spur-ui .s-left>*{width:100%}
+  .spur-ui .s-two>*,.spur-ui .s-left>*{margin-top:0}
+  .spur-ui .s-cta{order:9;position:sticky;bottom:0;z-index:10;margin:auto -16px 0;width:calc(100% + 32px);padding:20px 16px 16px;background:#fff}
+  .spur-ui .s-primary{width:100%;height:48px;font-size:16px}
+  .spur-ui .s-second{height:44px}
+  .spur-ui .s-input{height:46px;font-size:16px}
+  .spur-ui .s-label{height:auto;min-height:30px;flex-wrap:wrap;font-size:14px}
+  .spur-ui .s-quick{margin-left:0;flex-basis:100%;flex-wrap:wrap}
+  .spur-ui .s-quick button{height:44px;font-size:13px;padding:0 13px}
+  .spur-ui .s-small{font-size:14px;line-height:19px}
+  .spur-ui .s-edit{height:44px;font-size:14px}
+  .spur-ui .s-detail{height:auto;min-height:76px;padding:12px 0}
+  .spur-ui .s-fields{grid-template-columns:1fr}
+  .spur-ui .s-art{width:88px}
+  .spur-ui .s-art img{max-width:72px;height:auto!important}
+  .spur-ui .s-help.is-beside{z-index:50}
+.spur-ui .s-steps{grid-template-columns:1fr}
+  .spur-ui .s-steps>li+li{border-left:0;border-top:1px solid var(--spur-divider)}
+  .spur-ui .s-h{margin-top:0}
+  .spur-ui .s-hint{display:none}
+  .spur-ui .s-tap{min-height:44px;min-width:44px;font-size:14px}
+  .spur-ui .s-logos{display:none}
+  .spur-ui .s-panel{min-height:520px;flex:none}
+  .spur-ui .s-help,.spur-ui .s-help.is-agent{inset:56px 0 0;width:auto;height:auto}
+  .spur-ui .s-help>*,.spur-ui .s-help>*>*{height:100%;border-radius:0}
+  .spur-ui .s-help.is-beside{z-index:30}
+  .spur-ui .s-only{display:flex}
+  .spur-ui .s-scrim{align-items:flex-end}
+  .spur-ui .s-window{width:100%;border-radius:14px 14px 0 0}
+}
+@media (prefers-reduced-motion:reduce){.spur-ui *{animation:none!important;transition:none!important}}
+`;
+
+export type Size = "wide" | "desktop" | "phone" | "fluid";
+
+const SIZE: Record<Size, string> = {
+  wide: "w-[2000px] h-[1082px]",
+  desktop: "w-[1440px] h-[900px]",
+  phone: "w-[390px] h-[844px]",
+  fluid: "w-full h-screen",
+};
+
 export function Shell({
+  size,
   step,
+  label,
+  onBack,
+  onHelp,
+  onAccount,
+  helpOpen,
   children,
-  bookACall = true,
+  overlay,
+  modal,
 }: {
-  step: 2 | 3;
+  size: Size;
+  step: 2 | 3 | 4;
+  label: string;
+  onBack?: () => void;
+  onHelp: () => void;
+  onAccount: () => void;
+  helpOpen: boolean;
   children: ReactNode;
-  bookACall?: boolean;
+  overlay: ReactNode;
+  modal: boolean;
 }) {
   return (
-    <div
-      className="relative h-[1082px] w-[2000px] overflow-hidden bg-[#ebecf1] text-[13px] leading-[18px] text-[#111]"
-      style={{ fontFamily: FONT }}
-    >
-      <div className="absolute left-[23px] top-[14px] flex h-[24px] items-center gap-[6px]">
-        <SpurLogo size={22} />
-        <span className="text-[14px] font-semibold">Spur</span>
-      </div>
+    <div className={`spur-ui relative overflow-hidden bg-[#ebecf1] text-left text-[#111] ${SIZE[size]}`} style={{ fontFamily: FONT }}>
+      <style>{CSS}</style>
+      <div className="s-body">
+        <header {...(modal ? { inert: "" } : {})} className="s-top grid h-[52px] shrink-0 grid-cols-[1fr_auto_1fr] items-center pl-[23px] pr-[24px]">
+          <div className="flex items-center gap-[6px]">
+            <SpurLogo size={22} />
+            <span className="s-word text-[14px] font-semibold">Spur</span>
+          </div>
 
-      <div className="absolute left-[955px] top-[24px] flex gap-[4px]">
-        {[1, 2, 3].map((i) => (
-          <span
-            key={i}
-            className="h-[4px] rounded-full"
-            style={{
-              width: i === step ? 36 : 25,
-              background: i === step ? "#143de1" : i < step ? "#8fa3eb" : "#cdced3",
-            }}
-          />
-        ))}
-      </div>
+          <div className="text-center" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={Math.min(step, 3)} aria-label={label}>
+            <div className="flex justify-center gap-[4px]">
+              {[1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className="h-[4px] rounded-full"
+                  style={{ width: i === step ? 36 : 25, background: i === step || step === 4 ? "var(--spur-blue)" : i < step ? "#8fa3eb" : "#cdced3" }}
+                />
+              ))}
+            </div>
+            <div className="mt-[4px] text-[11px] leading-[14px] text-[var(--spur-muted)]">{label}</div>
+          </div>
 
-      <div className="absolute right-[24px] top-0 flex h-[52px] items-center">
-        {bookACall && (
-          <button className="mr-[21px] flex items-center gap-[4px] font-medium">
-            <CalendarDays size={14} strokeWidth={1.8} />
-            Book a call
-          </button>
-        )}
-        <CircleHelp size={15} strokeWidth={1.8} aria-label="Help" />
-        <span className="mx-[12px] ml-[15px] h-[18px] w-px bg-[#d6d7dd]" />
-        <img src={asset.avatar} alt="" className="h-[25px] w-[25px] rounded-full" />
-        <div className="ml-[7px] mr-[8px]">
-          <div className="text-[13px] font-medium leading-[15px]">Jagdish Moundekar</div>
-          <div className="text-[11px] leading-[14px] text-[#66676e]">Workspace 13853 · Free</div>
-        </div>
-        <ChevronsUpDown size={12} className="text-[#66676e]" />
-      </div>
+          <div className="flex items-center justify-end">
+            <button
+              onClick={onHelp}
+              aria-expanded={helpOpen}
+              aria-label="Chat with us"
+              className="s-chat flex h-[32px] items-center gap-[6px] rounded-[6px] px-[9px] font-medium hover:bg-[#dfe0e6]"
+            >
+              <MessageCircle size={15} strokeWidth={1.8} />
+              <span className="s-chat-word">Chat with us</span>
+            </button>
+            <div className="s-account flex items-center">
+              <span className="mx-[10px] h-[18px] w-px bg-[var(--spur-border)]" />
+              <button
+                onClick={onAccount}
+                aria-label="Account menu, Jagdish Moundekar"
+                className="-mr-[8px] flex items-center rounded-[6px] p-[4px] pr-[8px] text-left hover:bg-[#dfe0e6]"
+              >
+                <img src={asset.avatar} alt="" className="h-[25px] w-[25px] rounded-full" />
+                <span className="s-who ml-[7px] mr-[8px] block">
+                  <span className="block font-medium leading-[15px]">Jagdish Moundekar</span>
+                  <span className="block text-[11px] leading-[14px] text-[var(--spur-muted)]">Workspace 13853 · Free</span>
+                </span>
+                <ChevronsUpDown size={12} className="text-[var(--spur-muted)]" />
+              </button>
+            </div>
+          </div>
+        </header>
 
-      <div className="absolute bottom-[8px] left-[11px] right-[7px] top-[52px] rounded-[8px] border border-[#e2e3e9] bg-white" />
-      <button className="absolute left-[30px] top-[68px] flex items-center gap-[4px] text-[#55565d]">
-        <ChevronLeft size={13} /> Back
-      </button>
-      {children}
+        <main key={label} className="s-main" {...(modal ? { inert: "" } : {})}>
+          {children}
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="s-back absolute left-[12px] top-[8px] flex h-[32px] items-center gap-[4px] rounded-[6px] px-[8px] text-[var(--spur-muted)] hover:bg-[var(--spur-hover)]"
+            >
+              <ChevronLeft size={13} /> Back
+            </button>
+          )}
+        </main>
+        {overlay}
+      </div>
     </div>
   );
 }
@@ -176,8 +293,8 @@ export function Primary({
   return (
     <button
       onClick={onClick}
-      className={`flex h-[35px] items-center justify-center gap-[6px] rounded-[4px] text-[13px] font-medium text-white transition-[filter] hover:brightness-95 ${className}`}
-      style={{ background: tone === "spur" ? "#143de1" : "#1669ef" }}
+      className={`s-primary flex h-[35px] items-center justify-center gap-[6px] rounded-[4px] font-medium text-white hover:brightness-90 active:brightness-75 ${className}`}
+      style={{ background: tone === "spur" ? "var(--spur-blue)" : "var(--spur-facebook)" }}
     >
       {children}
     </button>
@@ -185,17 +302,12 @@ export function Primary({
 }
 
 export function Radio({ on }: { on: boolean }) {
-  return (
-    <span
-      className="h-[15px] w-[15px] shrink-0 rounded-full bg-white"
-      style={{ border: on ? "4.5px solid #143de1" : "1px solid #d5d6dc" }}
-    />
-  );
+  return <span className="h-[15px] w-[15px] shrink-0 rounded-full bg-white" style={{ border: on ? "4.5px solid var(--spur-blue)" : "1px solid #c9cad2" }} />;
 }
 
 export function Done() {
   return (
-    <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[#add8bb] bg-[#e4efe6] text-[#00762d]">
+    <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[#add8bb] bg-[#e4efe6] text-[var(--spur-success)]">
       <Check size={11} strokeWidth={2.6} />
     </span>
   );
@@ -209,6 +321,10 @@ export function TextField({
   optional,
   placeholder,
   icon,
+  trailing,
+  error,
+  type = "text",
+  focus,
 }: {
   label: string;
   value: string;
@@ -217,44 +333,55 @@ export function TextField({
   optional?: boolean;
   placeholder?: string;
   icon?: ReactNode;
+  trailing?: ReactNode;
+  error?: string;
+  type?: string;
+  focus?: boolean;
 }) {
+  const id = useId();
   return (
-    <label className="block">
-      <span className="mb-[6px] flex items-center gap-[6px] text-[12px] font-medium leading-[16px]">
-        {icon && <span className="text-[#143de1]">{icon}</span>}
-        {label}
-        {optional && <span className="font-normal text-[#7a7b83]">Optional</span>}
+    <div>
+      <span className="s-label mb-[4px] flex h-[24px] items-center gap-[6px] text-[13px] font-medium">
+        {icon && <span className="text-[var(--spur-blue)]">{icon}</span>}
+        <label htmlFor={id}>{label}</label>
+        {optional && <span className="font-normal text-[var(--spur-muted)]">Optional</span>}
+        {trailing && <span className="s-quick ml-auto flex gap-[6px]">{trailing}</span>}
       </span>
       <input
+        id={id}
+        type={type}
+        autoFocus={focus}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-e` : undefined}
+        style={error ? { borderColor: "var(--spur-danger)" } : undefined}
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-[34px] w-full rounded-[6px] border border-[#dcdde3] bg-white px-[11px] text-[13px] outline-none placeholder:text-[#85868e] focus:border-[#143de1] focus:ring-2 focus:ring-[#e4e9fd]"
+        className="s-input h-[34px] w-full rounded-[6px] border border-[var(--spur-border)] bg-white px-[11px] outline-none placeholder:text-[var(--spur-muted)] focus:border-[var(--spur-blue)] focus:ring-2 focus:ring-[var(--spur-blue-soft)]"
       />
-      {hint && <span className="mt-[5px] block text-[11px] leading-[14px] text-[#66676e]">{hint}</span>}
-    </label>
-  );
-}
-
-export function ConnectHeader({ title, sub }: { title: string; sub: string }) {
-  return (
-    <div className="absolute left-[498px] top-[88px] w-[684px] text-center">
-      <div className="flex h-[48px] items-center justify-center gap-[22px] pl-[4px]">
-        <SpurLogo size={48} />
-        <span className="text-[22px] font-light text-[#8a8b92]">+</span>
-        <WhatsAppLogo size={44} />
-      </div>
-      <h1 className="mt-[21px] text-[18px] font-semibold leading-[25px] tracking-[-0.01em]">{title}</h1>
-      <p className="mt-[7px] text-[#66676e]">{sub}</p>
+      {error && (
+        <span id={`${id}-e`} role="alert" className="s-small mt-[5px] block text-[13px] leading-[18px] text-[var(--spur-danger)]">
+          {error}
+        </span>
+      )}
+      {hint && !error && <span className="s-small mt-[5px] block text-[13px] leading-[18px] text-[var(--spur-muted)]">{hint}</span>}
     </div>
   );
 }
 
-export function MetaExpert() {
+export function ConnectHeader({ title, sub }: { title: ReactNode; sub: string }) {
   return (
-    <button className="mx-auto mt-[14px] flex items-center gap-[5px] font-medium text-[#55565d]">
-      <Headset size={14} /> Contact a Meta expert
-    </button>
+    <div className="mb-[30px] text-center">
+      <div className="s-logos flex h-[48px] items-center justify-center gap-[22px] pl-[4px]">
+        <SpurLogo size={48} />
+        <span className="text-[22px] font-light text-[#8a8b92]">+</span>
+        <WhatsAppLogo size={44} />
+      </div>
+      <h1 tabIndex={-1} className="s-title s-h">
+        {title}
+      </h1>
+      <p className="mt-[7px] text-[var(--spur-muted)]">{sub}</p>
+    </div>
   );
 }
 
@@ -264,23 +391,40 @@ const TABS = [
   { name: "AI replies", img: asset.phoneAi, text: "Your AI agent answers questions instantly, day and night." },
 ];
 
-export function Phone({ initial = 0 }: { initial?: number }) {
+/** The live product's phone, carrying the seller's own store name and, on "AI replies", their own agent. */
+export function Phone({ initial = 0, store, ask, reply }: { initial?: number; store: string; ask: string; reply: string }) {
   const [i, set] = useState(initial);
   return (
-    <div className="absolute left-[1236px] top-[84px] w-[274px]">
+    <div className="relative -mt-[4px] w-[274px]">
       <img src={TABS[i].img} alt={`WhatsApp preview: ${TABS[i].name}`} className="h-[550px] w-[274px]" />
-      <div className="mx-auto mt-[11px] flex h-[28px] w-[252px] rounded-[6px] bg-[#dedfe4] p-[2px] text-[11px] font-medium">
+      <div style={{ fontFamily: "Helvetica, Arial, sans-serif" }}>
+        <div className="absolute left-[66px] top-[58px] h-[20px] w-[150px] truncate bg-[#00725d] pl-[2px] text-[11px] font-bold leading-[20px] text-white">
+          {store}
+        </div>
+        {i === 2 && (
+          <div key={ask + reply} className="absolute left-[26px] top-[94px] flex w-[222px] flex-col gap-[8px]" aria-live="polite">
+            <div className="spur-in max-w-[180px] self-end rounded-[6px] rounded-tr-none bg-[#daf9d1] px-[8px] py-[5px] text-[13px] leading-[16px]">{ask}</div>
+            <div
+              className="spur-in max-w-[190px] self-start rounded-[6px] rounded-tl-none bg-white px-[8px] py-[5px] text-[13px] leading-[16px]"
+              style={{ animationDelay: ".5s" }}
+            >
+              {reply}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="mx-auto mt-[11px] flex h-[28px] w-[268px] rounded-[6px] bg-[#dedfe4] p-[2px] text-[11px] font-medium">
         {TABS.map((t, k) => (
           <button
             key={t.name}
             onClick={() => set(k)}
-            className={`flex-1 whitespace-nowrap rounded-[5px] ${k === i ? "bg-white text-[#111]" : "text-[#55565d]"}`}
+            className={`grow whitespace-nowrap rounded-[4px] px-[8px] ${k === i ? "bg-white text-[#111]" : "text-[var(--spur-muted)]"}`}
           >
             {t.name}
           </button>
         ))}
       </div>
-      <p className="mx-auto mt-[15px] w-[200px] text-center text-[11px] leading-[14px] text-[#66676e]">{TABS[i].text}</p>
+      <p className="mx-auto mt-[15px] w-[200px] text-center text-[11px] leading-[14px] text-[var(--spur-muted)]">{TABS[i].text}</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { ResumeScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Screen04Closed() {
-  return <ResumeScreen chatOpen={false} />;
+  return <Flow size="desktop" start="resume" />;
 }

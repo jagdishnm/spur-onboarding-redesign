@@ -1,5 +1,5 @@
 import { RowBoard } from "./board";
-import { NumberScreen } from "./screens";
+import { Flow } from "./screens";
 
 export default function Row02() {
   return (
@@ -18,7 +18,7 @@ export default function Row02() {
         [5, "Deciding rule hidden in footnotes", "Each answer explains itself"],
       ]}
     >
-      <NumberScreen />
+      <Flow start="number" />
     </RowBoard>
   );
 }
